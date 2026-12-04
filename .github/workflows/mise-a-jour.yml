@@ -1,0 +1,79 @@
+name: Mise à jour des îlots de chaleur
+
+on:
+  schedule:
+    - cron: "0 8 15 * *"   # le 15 de chaque mois à 8 h UTC
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  actions: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  icu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      # Aucune clé : Landsat (Planetary Computer), GHSL (JRC) et la station NOAA sont en accès libre.
+      # Les six époques sont déjà calculées dans scripts/cache_icu ; seule la série 2013– est complétée.
+      # Sur un simple push, on ne recalcule que si aucune donnée n'existe encore.
+      - name: Mettre à jour la série Landsat 8/9
+        if: github.event_name != 'push' || hashFiles('docs/icu_abidjan.json') == ''
+        id: calcul
+        continue-on-error: true
+        working-directory: scripts
+        env:
+          OUTDIR: ../docs
+          SANS_EPOQUES: "1"
+        run: |
+          for essai in 1 2 3; do
+            python icu_abidjan.py && exit 0
+            echo "Échec de l'essai $essai, nouvel essai dans 120 s"; sleep 120
+          done
+          exit 1
+
+      - name: Enregistrer les nouvelles données
+        if: steps.calcul.outcome == 'success'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs scripts/cache_icu
+          git diff --cached --quiet || git commit -m "ICU Abidjan : série jusqu'au $(python -c "import json;print(json.load(open('docs/icu_abidjan.json'))['derniere'])")"
+          git push
+
+      - name: Signaler l'échec du calcul
+        if: steps.calcul.outcome == 'failure'
+        run: echo "::warning::Le calcul a échoué ; la page garde les données précédentes."
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs
+
+  publication:
+    needs: icu
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - id: deploiement
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Îlots de chaleur urbains et confort thermique — district d'Abidjan</title>
+<meta name="description" content="Îlots de chaleur urbains de surface (Landsat, 1986–2025), UTFVI et confort thermique mesuré à la station d'Abidjan, mis à jour chaque mois.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#f6f4f0; --surface:#ffffff; --ink:#24211d; --muted:#6a645b; --line:#e3ded5;
+  --accent:#b4532a; --accent-soft:#f3ded3; --water:#2a6f97; --good:#2f7d4a; --warn:#b07a0c; --bad:#b33a2b;
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#171512; --surface:#211e1a; --ink:#ece6dc; --muted:#a89f92; --line:#37322b;
+  --accent:#e0835a; --accent-soft:#45291c; --water:#6fb3d9; --good:#6cc48a; --warn:#e0b04a; --bad:#ef7a68; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body);padding:20px max(16px,env(safe-area-inset-left,0px)) 48px}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:22px}
+h1,h2{font-family:var(--f-display);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(1.6rem,3.6vw,2.3rem)} h2{font-size:1.2rem}
+p{margin:0} .muted{color:var(--muted)} .small{font-size:.85rem}
+.eyebrow{font:500 .72rem/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+header{display:grid;gap:8px} header .sub{max-width:76ch;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:end;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.ctl{display:grid;gap:6px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:500 .9rem var(--f-body);border:0;background:transparent;color:var(--ink);padding:7px 14px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--surface)}
+input[type=range]{width:260px;max-width:100%;accent-color:var(--accent)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:4px}
+.tile .big{font:700 1.6rem/1.1 var(--f-display)}
+section.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:12px;min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px}
+@media (max-width:860px){.two{grid-template-columns:1fr}}
+.carte{position:relative;background:color-mix(in srgb,var(--water) 10%,var(--surface));border-radius:8px;overflow:hidden}
+.carte img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.ramp{height:10px;border-radius:3px}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font:500 .72rem var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+td{font-variant-numeric:tabular-nums}
+.chart svg{display:block;width:100%;height:auto}
+.chart text{font:11px var(--f-body);fill:var(--muted)}
+.scroll{overflow-x:auto}
+details summary{cursor:pointer;font-weight:600}
+ul{margin:6px 0 0 18px;padding:0} li{margin:3px 0}
+a{color:var(--water)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="eyebrow">District d'Abidjan · Landsat 1986–2025 · 30 m · station Abidjan aéroport</span>
+  <h1>Îlots de chaleur urbains de surface et confort thermique à Abidjan</h1>
+  <p class="sub">Écart de température de surface entre la ville et la campagne environnante (îlot de chaleur
+  urbain de surface), indice UTFVI et inconfort mesuré dans l'air à la station de l'aéroport, sur six époques
+  de saison sèche depuis 1986 et à chaque passage Landsat 8/9 depuis 2013. Calcul automatique chaque mois,
+  sans compte, avec Landsat (Planetary Computer), le bâti GHSL et la station NOAA.</p>
+</header>
+
+<div class="controls">
+  <div class="ctl"><span class="eyebrow">Époque</span>
+    <input id="epoque" type="range" min="0" max="5" step="1" value="5" aria-label="Époque">
+    <span id="epoque-lab" class="small muted"></span></div>
+  <div class="ctl"><span class="eyebrow">Carte</span>
+    <div class="seg" id="var">
+      <button data-v="dlst" aria-pressed="true">Écart à la campagne (K)</button>
+      <button data-v="suhi" aria-pressed="false">Zones d'îlot (SUHI)</button>
+      <button data-v="gi" aria-pressed="false">Points chauds (Gi*)</button>
+      <button data-v="utfvi" aria-pressed="false">UTFVI</button>
+      <button data-v="bati" aria-pressed="false">Bâti (GHSL)</button>
+    </div></div>
+</div>
+
+<div class="tiles" id="tiles"></div>
+
+<div class="two">
+  <section class="panel">
+    <div><h2 id="titre-carte">Carte</h2><p class="small muted" id="sous-carte"></p></div>
+    <div class="carte"><img id="img" alt="Carte de l'époque choisie"></div>
+    <div id="leg" class="legend"></div>
+  </section>
+  <section class="panel">
+    <h2>Évolution entre époques</h2>
+    <div class="scroll"><table id="tab-ep"></table></div>
+    <p class="small muted">SUHII (intensité de l'îlot) : écart moyen de température de surface des pixels urbains
+    (≥ 20 % de surface bâtie GHSL) à la référence rurale du même jour, médiane des dates de l'époque.
+    « Très mauvais » : UTFVI &gt; 0,020.</p>
+  </section>
+</div>
+
+<section class="panel">
+  <h2>Chaque passage depuis 2013 : îlot de surface et inconfort dans l'air</h2>
+  <p class="small muted">Points : intensité de l'îlot de surface de chaque date (chemin Landsat 196, 91 % du
+  district). Couleur : indice d'inconfort de Thom (THI) mesuré à la station au moment du passage.
+  Une surface très chaude ne veut pas toujours dire un air plus inconfortable : l'humidité compte autant.</p>
+  <div class="chart" id="ch-serie"></div>
+  <div class="legend" id="leg-thi"></div>
+</section>
+
+<section class="panel">
+  <details>
+    <summary>Méthode, limites et sources</summary>
+    <ul>
+      <li><b>Température de surface</b> : bande thermique Landsat Collection 2 niveau 2 (4/5 TM, 7 ETM+, 8/9 TIRS),
+      nuages et ombres masqués (QA_PIXEL), eau exclue (bit eau ou MNDWI &gt; 0), grille UTM 30N de 30 m.</li>
+      <li><b>Normalisation</b> : pour chaque date, écart à la médiane des pixels ruraux de terre (GHSL &lt; 2 % bâti,
+      NDVI &gt; 0,3) ; composite d'époque = médiane des écarts (saisons sèches décembre–mars).</li>
+      <li><b>Îlot de chaleur de surface (SUHI)</b> : intensité SUHII = écart moyen des pixels urbains ; zones = écart
+      &gt; moyenne + 0,5 écart-type du district (îlot) ou + 1 écart-type (îlot fort) ; points chauds Getis-Ord Gi*
+      sur pixels de 90 m, voisinage de 450 m, significativité corrigée des tests multiples (taux de fausses découvertes de 5 % et 1 %, Benjamini-Hochberg) ; pixels plus de 10 K sous la campagne retirés
+      (nuages résiduels).</li>
+      <li><b>UTFVI</b> (Zhang et al., 2006) : (Ts − Tmoyenne)/Ts ; classes &lt; 0, 0–0,005, 0,005–0,010,
+      0,010–0,015, 0,015–0,020, &gt; 0,020.</li>
+      <li><b>Confort dans l'air</b> : station Abidjan aéroport (NOAA ISD 65578) ; THI de Thom, Humidex et indice de
+      chaleur NOAA calculés avec la température et le point de rosée à l'heure du passage.</li>
+      <li><b>Limites</b> : une seule station, donc un signal dans le temps et non une carte du confort ; Landsat passe
+      vers 10 h 30 (pas d'îlot nocturne) ; aucune image exploitable de saison sèche en 1990 et 1995 ; Landsat 7
+      après 2003 a des bandes manquantes, comblées par plusieurs dates.</li>
+      <li><b>Sources</b> : USGS Landsat (Microsoft Planetary Computer) ; GHSL R2023A (Commission européenne, JRC) ;
+      NOAA ISD ; limite geoBoundaries (CC BY 4.0). Code : <a href="https://github.com/vamihermann17-pixel/icu-abidjan">dépôt icu-abidjan</a>
+      · <a href="serie_icu_abidjan.csv">série CSV</a>.</li>
+    </ul>
+  </details>
+  <p class="small muted" id="maj"></p>
+</section>
+</div>
+
+<script>
+const COUL_U=["#2c7bb6","#abd9e9","#ffffbf","#fdae61","#f46d43","#a50026"];
+const NOMS_U={"Excellent":"Excellent","Good":"Bon","Normal":"Normal","Bad":"Mauvais","Worse":"Plus mauvais","Worst":"Très mauvais"};
+const fr=(x,d=1)=>x==null?"—":Number(x).toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d});
+let D,ep=5,v="dlst";
+function thiClasse(t){return t<21?["Pas d'inconfort","#2c7bb6"]:t<24?["Moins de la moitié gênée","#abd9e9"]:t<27?["Plus de la moitié gênée","#fee090"]:t<29?["La plupart gênés","#fdae61"]:t<32?["Stress pour tous","#f46d43"]:["Urgence","#a50026"]}
+function afficher(){
+  const E=D.epoques[ep]; if(!E) return;
+  document.getElementById("epoque-lab").textContent=E.epoque+" · "+E.n_dates+" dates ("+[...new Set(E.dates.map(d=>d.date.slice(0,4)))].sort().join(", ")+")";
+  document.getElementById("img").src="cartes/"+E.epoque+"_"+v+".png";
+  const worst=E.utfvi_km2["Worst"], popw=E.pop_utfvi["Worst"];
+  const S=E.suhi||{zones_km2:{},pop_zones:{}}, N=D.suhi_noms||[];
+  const il=(S.zones_km2[N[1]]||0)+(S.zones_km2[N[2]]||0), popIl=(S.pop_zones[N[1]]||0)+(S.pop_zones[N[2]]||0);
+  document.getElementById("tiles").innerHTML=`
+   <div class="tile"><span class="eyebrow">Intensité de l'îlot (${E.epoque})</span><span class="big">+${fr(E.icus_k)} K</span><span class="small muted">pixels urbains − campagne ; 10 % les plus chauds : +${fr(E.icus_p90_k)} K</span></div>
+   <div class="tile"><span class="eyebrow">Zone d'îlot de chaleur (SUHI)</span><span class="big">${fr(il,0)} km²</span><span class="small muted">écart &gt; ${fr(S.seuil_ilot_k)} K (μ + 0,5σ), dont ${fr(S.zones_km2[D.suhi_noms[2]],0)} km² d'îlot fort ; ${fr(popIl/1e6,2)} M habitants</span></div>
+   <div class="tile"><span class="eyebrow">Surface « très mauvaise » (UTFVI)</span><span class="big">${fr(worst,0)} km²</span><span class="small muted">sur ${fr(E.surface_terre_km2,0)} km² de terre observée</span></div>
+   <div class="tile"><span class="eyebrow">Habitants exposés</span><span class="big">${fr(popw/1e6,2)} M</span><span class="small muted">vivant en classe « très mauvaise » (GHS-POP ${E.ghsl}), sur ${fr(E.pop_totale/1e6,2)} M</span></div>
+   <div class="tile"><span class="eyebrow">Zone urbaine (GHSL ${E.ghsl})</span><span class="big">${fr(E.urbain_km2,0)} km²</span><span class="small muted">≥ 20 % de surface bâtie</span></div>`;
+  const T={dlst:["Écart de température de surface à la campagne","Médiane des dates de saison sèche ; bleu : plus frais que la campagne, rouge : plus chaud."],
+           suhi:["Zones d'îlot de chaleur de surface (SUHI)","Écart à la campagne supérieur à la moyenne + 0,5 écart-type du district (îlot) ou + 1 écart-type (îlot fort)."],
+           gi:["Points chauds et froids (Getis-Ord Gi*)","Grappes de pixels de 90 m significativement plus chauds ou plus froids que le district (voisinage de 450 m), après correction des tests multiples (FDR)."],
+           utfvi:["Indice UTFVI","Classes d'écologie thermique de Zhang et al. (2006) ; rouge foncé : « très mauvais »."],
+           bati:["Surface bâtie (GHSL)","Part bâtie de chaque pixel, époque GHSL "+E.ghsl+"."]}[v];
+  document.getElementById("titre-carte").textContent=T[0]+" — "+E.epoque; document.getElementById("sous-carte").textContent=T[1];
+  const L=document.getElementById("leg");
+  if(v==="suhi") L.innerHTML=[["#e7e1d6",0],["#f4a261",1],["#b5241b",2]].map(([c,i])=>`<span><i style="background:${c}"></i>${N[i]} · ${fr(S.zones_km2[N[i]],0)} km²</span>`).join("");
+  else if(v==="gi") L.innerHTML=["#2166ac","#92c5de","#efe9df","#f4a582","#b2182b"].map((c,i)=>`<span><i style="background:${c}"></i>${D.gi_noms[i]} · ${fr(S.gi_km2?S.gi_km2[D.gi_noms[i]]:null,0)} km²</span>`).join("");
+  else if(v==="utfvi") L.innerHTML=D.utfvi_noms.map((n,i)=>`<span><i style="background:${COUL_U[i]}"></i>${NOMS_U[n]} · ${fr(E.utfvi_km2[n],0)} km²</span>`).join("");
+  else if(v==="dlst") L.innerHTML=`<div style="width:100%;max-width:360px"><div class="ramp" style="background:linear-gradient(90deg,#313695,#74add1,#ffffbf,#f46d43,#a50026)"></div><div style="display:flex;justify-content:space-between"><span>−4 K</span><span>+3</span><span>+10 K</span></div></div>`;
+  else L.innerHTML=`<div style="width:100%;max-width:360px"><div class="ramp" style="background:linear-gradient(90deg,#fff,#000)"></div><div style="display:flex;justify-content:space-between"><span>0 %</span><span>100 % bâti</span></div></div>`;
+}
+function tableau(){
+  const N=D.suhi_noms||[];
+  const h="<tr><th>Époque</th><th>Dates</th><th>SUHII (K)</th><th>Urbain (km²)</th><th>Îlot SUHI (km²)</th><th>Hab. dans l'îlot</th><th>Très mauvais UTFVI (km²)</th></tr>";
+  document.getElementById("tab-ep").innerHTML=h+D.epoques.map(E=>{const S=E.suhi||{zones_km2:{},pop_zones:{}};
+    return `<tr><td>${E.epoque}</td><td>${E.n_dates}</td><td>+${fr(E.icus_k)}</td><td>${fr(E.urbain_km2,0)}</td><td>${fr((S.zones_km2[N[1]]||0)+(S.zones_km2[N[2]]||0),0)}</td><td>${fr(((S.pop_zones[N[1]]||0)+(S.pop_zones[N[2]]||0))/1e6,2)} M</td><td>${fr(E.utfvi_km2.Worst,0)}</td></tr>`}).join("");
+}
+function serie(){
+  const S=D.serie.filter(s=>s.icus_k!=null); if(!S.length) return;
+  const W=900,H=260,m={l:40,r:10,t:10,b:28};
+  const t=s=>new Date(s.date).getTime(), x0=Math.min(...S.map(t)), x1=Math.max(...S.map(t));
+  const y0=Math.min(0,...S.map(s=>s.icus_k)), y1=Math.max(...S.map(s=>s.icus_k))+0.5;
+  const X=s=>m.l+(t(s)-x0)/(x1-x0)*(W-m.l-m.r), Y=y=>H-m.b-(y-y0)/(y1-y0)*(H-m.t-m.b);
+  let g="";
+  for(let y=Math.ceil(y0);y<=y1;y+=2) g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(y)}" y2="${Y(y)}" stroke="currentColor" opacity=".12"/><text x="${m.l-6}" y="${Y(y)+4}" text-anchor="end">${y}</text>`;
+  for(let a=new Date(x0).getFullYear()+1;a<=new Date(x1).getFullYear();a+=2){const xx=m.l+(new Date(a+"-01-01")-x0)/(x1-x0)*(W-m.l-m.r);g+=`<text x="${xx}" y="${H-8}" text-anchor="middle">${a}</text>`}
+  g+=S.map(s=>`<circle cx="${X(s)}" cy="${Y(s.icus_k)}" r="4" fill="${s.thi!=null?thiClasse(s.thi)[1]:"#999"}" stroke="currentColor" stroke-opacity=".35"><title>${s.date} · îlot +${fr(s.icus_k)} K · THI ${fr(s.thi)} · Humidex ${fr(s.humidex)} · HR ${fr(s.hr,0)} %</title></circle>`).join("");
+  g+=`<text x="${m.l}" y="${m.t+4}" text-anchor="start">K</text>`;
+  document.getElementById("ch-serie").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Intensité de l'îlot de chaleur de surface à chaque date, colorée par le THI">${g}</svg>`;
+  document.getElementById("leg-thi").innerHTML=[18,22,25,28,30,33].map(v=>{const c=thiClasse(v);return `<span><i style="background:${c[1]}"></i>${c[0]}</span>`}).join("");
+}
+fetch("icu_abidjan.json").then(r=>r.json()).then(j=>{
+  D=j; const R=document.getElementById("epoque"); R.max=D.epoques.length-1; ep=D.epoques.length-1; R.value=ep;
+  R.oninput=()=>{ep=+R.value;afficher()};
+  document.querySelectorAll("#var button").forEach(b=>b.onclick=()=>{v=b.dataset.v;document.querySelectorAll("#var button").forEach(x=>x.setAttribute("aria-pressed",x===b));afficher()});
+  afficher(); tableau(); serie();
+  document.getElementById("maj").textContent="Calcul : "+D.genere+" · "+D.serie.length+" dates Landsat 8/9 depuis 2013 · dernière : "+(D.derniere||"—");
+});
+</script>
+</body>
+</html>

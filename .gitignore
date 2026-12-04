@@ -1,0 +1,6 @@
+__pycache__/
+scripts/log*.txt
+scripts/cache_icu_30m/
+scripts/cache_icu/**/*.tmp*
+article/
+scripts/cache_icu/serie_ancien_code.json
